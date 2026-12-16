@@ -34,3 +34,16 @@
   .category-photo{width:80px;height:80px;border-radius:40%}
   .category-name{max-width:90px;min-height:34px}
 }
+
+/* Loading placeholders, shown only on a first visit while the catalogue arrives */
+.skeleton-card span{display:block;aspect-ratio:3/4;background:#eee}.skeleton-card i{display:block;height:11px;margin-top:11px;background:#eee;width:80%}.skeleton-card i+i{width:45%}
+.kb-loading .skeleton-card span,.kb-loading .skeleton-card i{animation:kb-pulse 1.2s ease-in-out infinite alternate}
+@keyframes kb-pulse{from{opacity:1}to{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.kb-loading .skeleton-card span,.kb-loading .skeleton-card i{animation:none}}
+/* WhatsApp button */
+.whatsapp-float{position:fixed;right:20px;bottom:20px;z-index:70;width:58px;height:58px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px #0003;transition:transform .2s ease,box-shadow .2s ease}
+.whatsapp-float svg{width:32px;height:32px}
+.whatsapp-float:focus-visible{outline:3px solid #111;outline-offset:3px}
+@media(hover:hover){.whatsapp-float:hover{transform:translateY(-2px);box-shadow:0 10px 26px #0004}}
+@media(max-width:680px){.whatsapp-float{right:14px;bottom:calc(78px + env(safe-area-inset-bottom));width:54px;height:54px}.whatsapp-float svg{width:30px;height:30px}}
+body.drawer-open .whatsapp-float{display:none}

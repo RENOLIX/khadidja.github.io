@@ -8,6 +8,12 @@ Boutique publiée sur GitHub Pages à [khadidja.shop](https://khadidja.shop). Le
 
 Dans l'administration, chaque produit possède une catégorie, des tailles (34 à 58 ou TU pour taille unique), plusieurs photos et un stock entier. Le tableau de bord et la liste des produits signalent les stocks inconnus, nuls ou de 1 à 5 articles. Les anciens produits gardent leur quantité inconnue jusqu'à ce qu'elle soit renseignée. **Le stock est mis à jour manuellement après les commandes** ; le site limite le panier à la quantité enregistrée, mais ne réserve ni ne décrémente automatiquement les articles.
 
+**Archivage** : le bouton « Archiver » d'un produit le retire du site sans le supprimer. Il reste dans l'onglet « Archives » de la page Produits, avec ses photos, et « Désarchiver » le remet dans le catalogue.
+
+## Vitesse d'affichage
+
+Les pages s'affichent sans attendre Firebase. Le catalogue (texte seulement) est lu via l'API REST de Firestore et gardé dans le navigateur (`localStorage`), ce qui rend les visites suivantes instantanées. Les photos des cartes sont chargées une par une quand elles apparaissent à l'écran, puis gardées dans le cache du navigateur. Chaque produit possède un aperçu léger (`thumb`, environ 15 Ko) créé par l'administration à l'enregistrement ; à la connexion d'un administrateur, les aperçus manquants sont générés automatiquement. Le SDK Firebase n'est chargé qu'au moment de commander.
+
 ## Commandes et livraison
 
 Le paiement en dinars s'effectue à la livraison. Le formulaire crée la commande dans Firestore. Les communes proviennent de `communes-data.js` et apparaissent immédiatement ; les tarifs de livraison sont récupérés auprès de Yalidine via le relais Apps Script décrit dans `apps-script/README.md`. Les commandes peuvent être consultées et modifiées dans l'administration.

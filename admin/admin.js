@@ -5,7 +5,9 @@ let yalidineBusy = false;
 let deletingOrder = null;
 const sizesAvailable = [...Array.from({length:13}, (_,i) => String(34+i*2)), 'TU'];
 const statuses = {nouvelle:'Nouvelle', expediee:'Expédiée', livree:'Livrée', annulee:'Annulée', injoignable:'Injoignable'};
-const state = {user:null, role:null, tab:'dashboard', orderId:null, products:[], orders:[], staff:[], editor:null, editorImages:[], stopOrders:null, busy:false};
+const state = {user:null, role:null, tab:'dashboard', orderId:null, products:[], orders:[], staff:[], editor:null, editorImages:[], stopOrders:null, busy:false, productView:'current'};
+const isArchived = product => product?.archived === true;
+const isOnline = product => product?.active !== false && !isArchived(product);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const image = value => /^(data:image\/(webp|png|jpeg);base64,|\/assets\/)/.test(value || '') ? (value.startsWith('/') ? SITE_BASE+value : value) : '';
 const money = value => new Intl.NumberFormat('fr-DZ').format(Number(value || 0))+' DA';
@@ -41,7 +43,7 @@ function shell() {
 function renderTab() {
   root.querySelectorAll('[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab===state.tab));
   const productTab=root.querySelector('[data-tab="products"]');
-  if(productTab){const alerts=state.products.filter(p=>p.active!==false&&KB_STOCK_ALERT(p)!=='ok').length;productTab.textContent=`Produits${alerts?` · ${alerts} alerte${alerts>1?'s':''}`:''}`;}
+  if(productTab){const alerts=state.products.filter(p=>isOnline(p)&&KB_STOCK_ALERT(p)!=='ok').length;productTab.textContent=`Produits${alerts?` · ${alerts} alerte${alerts>1?'s':''}`:''}`;}
   const main=root.querySelector('#admin-main');
   if(state.tab==='order-detail'){const order=state.orders.find(item=>item.id===state.orderId);main.innerHTML=order?orderDetailView(order):`${title('SUIVI DES ACHATS','Commande introuvable','<button class="ghost" id="back-orders">← Toutes les commandes</button>')}<div class="empty">Cette commande n’existe plus ou n’est pas encore chargée.</div>`;bindTab();return}
   if(state.tab==='dashboard') main.innerHTML=dashboardView();
@@ -53,8 +55,8 @@ function renderTab() {
 function title(kicker, heading, side='') {return `<div class="admin-title"><div><small>${kicker}</small><h1>${heading}</h1></div>${side}</div><div id="admin-feedback" class="feedback" hidden></div>`}
 function dashboardView(){
   const count=status=>state.orders.filter(order=>order.status===status).length;
-  const alerts=state.products.filter(p=>p.active!==false && KB_STOCK_ALERT(p)!=='ok');
-  return `${title('KHADIDJA BOUTIQUE','Vue d’ensemble')}<div class="panel-grid"><div class="metric"><span>Nouvelles commandes</span><strong>${count('nouvelle')}</strong></div><div class="metric"><span>À expédier</span><strong>${count('nouvelle')+count('injoignable')}</strong></div><div class="metric"><span>Expédiées</span><strong>${count('expediee')}</strong></div><div class="metric"><span>Produits en ligne</span><strong>${state.products.filter(p=>p.active!==false).length}</strong></div><div class="metric ${alerts.length?'metric-alert':''}"><span>Alertes de stock</span><strong>${alerts.length}</strong></div></div><section class="card stock-alerts" style="margin-top:20px"><h2>Stocks à surveiller</h2>${alerts.length?`<div class="data-list">${alerts.map(p=>`<div class="stock-alert-row"><img src="${image(p.cover)}" alt=""><div><strong>${esc(p.name)}</strong><span>${stockLabel(p)}</span></div>${state.role==='admin'?`<button class="ghost" data-edit="${esc(p.id)}">Mettre à jour</button>`:''}</div>`).join('')}</div>`:'<p class="note">Aucune alerte de stock.</p>'}</section><div class="card" style="margin-top:20px"><h2>Dernières commandes</h2>${orderCards(state.orders.slice(0,5))}</div>`;
+  const alerts=state.products.filter(p=>isOnline(p) && KB_STOCK_ALERT(p)!=='ok');
+  return `${title('KHADIDJA BOUTIQUE','Vue d’ensemble')}<div class="panel-grid"><div class="metric"><span>Nouvelles commandes</span><strong>${count('nouvelle')}</strong></div><div class="metric"><span>À expédier</span><strong>${count('nouvelle')+count('injoignable')}</strong></div><div class="metric"><span>Expédiées</span><strong>${count('expediee')}</strong></div><div class="metric"><span>Produits en ligne</span><strong>${state.products.filter(isOnline).length}</strong></div><div class="metric ${alerts.length?'metric-alert':''}"><span>Alertes de stock</span><strong>${alerts.length}</strong></div></div><section class="card stock-alerts" style="margin-top:20px"><h2>Stocks à surveiller</h2>${alerts.length?`<div class="data-list">${alerts.map(p=>`<div class="stock-alert-row"><img src="${image(p.thumb||p.cover)}" alt=""><div><strong>${esc(p.name)}</strong><span>${stockLabel(p)}</span></div>${state.role==='admin'?`<button class="ghost" data-edit="${esc(p.id)}">Mettre à jour</button>`:''}</div>`).join('')}</div>`:'<p class="note">Aucune alerte de stock.</p>'}</section><div class="card" style="margin-top:20px"><h2>Dernières commandes</h2>${orderCards(state.orders.slice(0,5))}</div>`;
 }
 function ordersView(){
   return `${title('SUIVI DES ACHATS','Commandes',`<button class="ghost" id="refresh-orders">Actualiser</button>`)}<div class="toolbar" style="margin-bottom:20px"><select id="order-filter" aria-label="Filtrer par statut"><option value="all">Tous les statuts</option>${Object.entries(statuses).map(([key,value])=>`<option value="${key}">${value}</option>`).join('')}</select><input id="order-search" type="search" placeholder="Nom, téléphone, wilaya…" aria-label="Rechercher une commande"></div><div id="orders-list">${orderCards(state.orders)}</div>`;
@@ -80,8 +82,17 @@ function orderCards(orders){return orders.length?orders.map(order=>{
   return `<article class="order-card order-list-row" data-status="${esc(order.status)}" data-search="${esc(`${customer.name} ${customer.phone} ${delivery.wilaya}`.toLowerCase())}"><button type="button" class="order-summary" data-order-page="${esc(order.id)}"><span class="order-preview">${orderPhoto(items[0])}${items.length>1?`<small>+${items.length-1}</small>`:''}</span><span class="order-summary-info"><small>${esc(when(order.createdAt))} · #${esc(order.id.slice(0,8))}</small><strong>${esc(customer.name||'Client')}</strong><em>${esc(customer.phone||'')} · ${esc(delivery.wilaya||'')}</em><em>${quantity} article${quantity>1?'s':''} · ${esc(items[0]?.name||'')}</em></span><span class="order-summary-total">${money(order.total)}</span><span class="status ${esc(order.status)}">${statuses[order.status]||esc(order.status)}</span><span class="order-chevron">→</span></button>${deleteOrderButton(order)}</article>`;
 }).join(''):'<div class="empty">Aucune commande.</div>'}function productsView(){
   if(state.editor)return productEditorView();
-  const cards=state.products.map(p=>`<article class="data-row"><img src="${image(p.cover)}" alt=""><div class="grow"><h3>${esc(p.name)}</h3><p>${esc(KB_CATEGORY(p.category).label)} · ${esc(p.color)} · ${money(p.price)} · Tailles ${esc((p.sizes||[]).join(', '))}</p><div class="product-badges"><span class="status ${p.active===false?'annulee':'livree'}">${p.active===false?'Masqué':'En ligne'}</span><span class="status stock-${KB_STOCK_ALERT(p)}">${stockLabel(p)}</span></div></div>${state.role==='admin'?`<div class="actions"><button class="ghost" data-edit="${esc(p.id)}">Modifier</button><button class="danger" data-delete="${esc(p.id)}">Supprimer</button></div>`:''}</article>`).join('');
-  return `${title('CATALOGUE','Produits',state.role==='admin'?'<button class="primary" id="new-product">+ AJOUTER UN PRODUIT</button>':'')}<div class="data-list">${cards||'<div class="empty">Aucun produit. Ajoutez votre premier article.</div>'}</div>`;
+  const archivedCount=state.products.filter(isArchived).length,showArchived=state.productView==='archived'&&archivedCount>0;
+  const list=state.products.filter(p=>isArchived(p)===showArchived);
+  const cards=list.map(p=>{
+    const badge=isArchived(p)?'<span class="status archived">Archivé</span>':`<span class="status ${p.active===false?'annulee':'livree'}">${p.active===false?'Masqué':'En ligne'}</span>`;
+    const actions=isArchived(p)?`<button class="ghost" data-unarchive="${esc(p.id)}">Désarchiver</button><button class="danger" data-delete="${esc(p.id)}">Supprimer</button>`:`<button class="ghost" data-edit="${esc(p.id)}">Modifier</button><button class="ghost" data-archive="${esc(p.id)}">Archiver</button><button class="danger" data-delete="${esc(p.id)}">Supprimer</button>`;
+    return `<article class="data-row ${isArchived(p)?'is-archived':''}"><img src="${image(p.thumb||p.cover)}" alt="" loading="lazy" decoding="async"><div class="grow"><h3>${esc(p.name)}</h3><p>${esc(KB_CATEGORY(p.category).label)} · ${esc(p.color)} · ${money(p.price)} · Tailles ${esc((p.sizes||[]).join(', '))}</p><div class="product-badges">${badge}<span class="status stock-${KB_STOCK_ALERT(p)}">${stockLabel(p)}</span></div></div>${state.role==='admin'?`<div class="actions">${actions}</div>`:''}</article>`;
+  }).join('');
+  const switcher=archivedCount?`<div class="product-switch" role="tablist" aria-label="Produits"><button type="button" role="tab" data-product-view="current" aria-selected="${!showArchived}">Catalogue (${state.products.length-archivedCount})</button><button type="button" role="tab" data-product-view="archived" aria-selected="${showArchived}">Archives (${archivedCount})</button></div>`:'';
+  const empty=showArchived?'Aucun produit archivé.':'Aucun produit. Ajoutez votre premier article.';
+  const help=showArchived?'<p class="note archive-note">Les produits archivés n’apparaissent plus sur le site. Leurs photos et les commandes passées sont conservées ; désarchivez-les pour les remettre en vente.</p>':'';
+  return `${title('CATALOGUE','Produits',state.role==='admin'?'<button class="primary" id="new-product">+ AJOUTER UN PRODUIT</button>':'')}${switcher}${help}<div class="data-list">${cards||`<div class="empty">${empty}</div>`}</div>`;
 }
 function productEditorView(){
   const p=state.editor==='new'?{}:state.products.find(item=>item.id===state.editor)||{};
@@ -205,6 +216,9 @@ function bindTab(){
   root.querySelector('#new-product')?.addEventListener('click',()=>{state.editor='new';state.editorImages=[];renderTab()});
   root.querySelectorAll('[data-edit]').forEach(button=>button.addEventListener('click',async()=>{state.editor=button.dataset.edit;const docs=await KB.db.collection('productImages').where('productId','==',state.editor).get();state.editorImages=docs.docs.map(doc=>({id:doc.id,...doc.data()})).sort((a,b)=>a.position-b.position);renderTab()}));
   root.querySelectorAll('[data-delete]').forEach(button=>button.addEventListener('click',()=>deleteProduct(button.dataset.delete)));
+  root.querySelectorAll('[data-archive]').forEach(button=>button.addEventListener('click',()=>setArchived(button.dataset.archive,true,button)));
+  root.querySelectorAll('[data-unarchive]').forEach(button=>button.addEventListener('click',()=>setArchived(button.dataset.unarchive,false,button)));
+  root.querySelectorAll('[data-product-view]').forEach(button=>button.addEventListener('click',()=>{state.productView=button.dataset.productView;renderTab()}));
   root.querySelector('#cancel-product')?.addEventListener('click',()=>{state.editor=null;state.editorImages=[];renderTab()});
   root.querySelectorAll('[data-remove-photo]').forEach(button=>button.addEventListener('click',()=>{button.closest('.photo').remove();state.editorImages=state.editorImages.filter(photo=>photo.id!==button.dataset.removePhoto)}));
 const colorInput=root.querySelector('[name="color"]'),swatchInput=root.querySelector('[name="swatch"]');
@@ -255,10 +269,11 @@ async function saveProduct(event){
     const id=state.editor==='new'?KB.db.collection('products').doc().id:state.editor;
     const existing=state.products.find(p=>p.id===id);
     const allPhotos=[...state.editorImages.map(p=>p.data),...newPhotos];
+    const thumb=existing?.thumb&&existing.cover===allPhotos[0]?existing.thumb:await makeThumb(allPhotos[0]);
     const data={
       name:form.elements.name.value.trim(),short:form.elements.short.value.trim()||form.elements.name.value.trim(),
       description:form.elements.description.value.trim(),details:form.elements.details.value.trim(),color:form.elements.color.value.trim(),
-      swatch:form.elements.swatch.value,sizes:selected,price:Number(form.elements.price.value),category:category.id,stock,cover:allPhotos[0],
+      swatch:form.elements.swatch.value,sizes:selected,price:Number(form.elements.price.value),category:category.id,stock,cover:allPhotos[0],thumb,archived:isArchived(existing),
       url:existing?.url||`/produit/?id=${encodeURIComponent(id)}`,active:form.elements.active.value==='true',
       createdAt:existing?.createdAt||KB.serverTime(),updatedAt:KB.serverTime()
     };
@@ -305,6 +320,36 @@ async function deleteOrder(id){
   }catch(error){notice('Suppression impossible : '+error.message,true);}
   finally{deletingOrder=null;root.querySelectorAll('[data-order-delete],#yalidine-form button').forEach(button=>button.disabled=false);}
 }
+async function setArchived(id,archived,button){
+  const product=state.products.find(p=>p.id===id);if(!product||state.role!=='admin')return;
+  if(archived&&!confirm(`Archiver « ${product.name} » ?\n\nIl disparaîtra du site, mais restera dans les archives avec ses photos. Vous pourrez le désarchiver à tout moment.`))return;
+  if(button)button.disabled=true;
+  try{
+    await KB.db.collection('products').doc(id).update({archived,archivedAt:archived?KB.serverTime():null,updatedAt:KB.serverTime()});
+    Object.assign(product,{archived});
+    if(!state.products.some(isArchived))state.productView='current';
+    renderTab();
+    notice(archived?`« ${product.name} » est archivé et n’apparaît plus sur le site.`:`« ${product.name} » est de nouveau dans le catalogue${product.active===false?' (toujours masqué)':''}.`);
+  }catch(error){console.error(error);notice(`Action impossible : ${error.message}`,true);if(button)button.disabled=false}
+}
+
+// Light preview photos (about 15 KB) let the storefront show product grids without downloading full-size photos.
+async function makeThumb(src){
+  if(!/^data:image\//.test(src||''))return null;
+  const photo=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Photo illisible.'));img.src=src});
+  const width=Math.min(360,photo.naturalWidth),height=Math.round(photo.naturalHeight*width/photo.naturalWidth);
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  canvas.getContext('2d').drawImage(photo,0,0,width,height);
+  return canvas.toDataURL('image/webp',.7);
+}
+async function backfillThumbs(){
+  if(state.role!=='admin')return;
+  for(const product of state.products.filter(p=>!p.thumb&&/^data:image\//.test(p.cover||''))){
+    try{const thumb=await makeThumb(product.cover);if(!thumb)continue;await KB.db.collection('products').doc(product.id).update({thumb});product.thumb=thumb}
+    catch(error){console.warn('Aperçu non créé pour',product.id,error)}
+  }
+}
+
 async function deleteProduct(id){
   const product=state.products.find(p=>p.id===id);if(!product||!confirm(`Supprimer « ${product.name} » et ses photos ?`))return;
   try{const docs=await KB.db.collection('productImages').where('productId','==',id).get();for(const doc of docs.docs)await doc.ref.delete();await KB.db.collection('products').doc(id).delete();await loadProducts();notice('Produit supprimé. Les commandes existantes conservent leurs détails.')}catch(error){notice(error.message,true)}
@@ -352,6 +397,6 @@ KB.auth.onAuthStateChanged(async user=>{
     if(state.role==='admin')await seedCatalog();
     const products=await KB.db.collection('products').get();state.products=products.docs.map(doc=>({id:doc.id,...doc.data()})).sort((a,b)=>(a.name||'').localeCompare(b.name||'','fr'));
     if(state.role==='admin'){const staff=await KB.db.collection('staff').get();state.staff=staff.docs.map(doc=>({id:doc.id,...doc.data()}))}
-    shell();loadOrders();
+    shell();loadOrders();backfillThumbs();
   }catch(error){console.error(error);root.innerHTML=`<div class="login-wrap"><div class="login-card">${brand()}<h1>Accès indisponible</h1><p>${esc(error.message)}</p><button class="ghost" id="retry-admin">Réessayer</button></div></div>`;root.querySelector('#retry-admin').addEventListener('click',()=>location.reload())}
 });

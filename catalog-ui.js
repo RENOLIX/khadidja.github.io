@@ -28,13 +28,13 @@ collectionPage = function () {
   const q = new URLSearchParams(location.search).get('q')?.trim().toLocaleLowerCase('fr') || '';
   const list = PRODUCTS.filter(p => p.active !== false && (q || KB_CATEGORY(p.category).id === 'robes-de-soiree'))
     .filter(p => !q || `${p.name} ${p.description} ${p.color}`.toLocaleLowerCase('fr').includes(q));
-  return `<main class="section-wrap extra-page">${pageIntro('KHADIDJA BOUTIQUE','ROBES DE SOIRÉE',q?`Résultats pour « ${escapeHtml(q)} »`:'Découvrez les robes actuellement disponibles dans la collection.')}${categoryLinks()}<div class="listing-toolbar"><span>${list.length} ARTICLE${list.length>1?'S':''}</span><span>TRIER : NOUVEAUTÉS</span></div>${list.length?`<div class="listing-grid">${list.map(productCard).join('')}</div>`:`<div class="empty-state"><h2>${tr('Aucun produit pour le moment')}</h2><a class="button button-dark" href="/">${tr('RETOUR À L’ACCUEIL')}</a></div>`}</main>`;
+  return `<main class="section-wrap extra-page">${pageIntro('KHADIDJA BOUTIQUE','ROBES DE SOIRÉE',q?`Résultats pour « ${escapeHtml(q)} »`:'Découvrez les robes actuellement disponibles dans la collection.')}${categoryLinks()}<div class="listing-toolbar"><span>${list.length} ARTICLE${list.length>1?'S':''}</span><span>TRIER : NOUVEAUTÉS</span></div>${!window.KB_CATALOG_READY?loadingGrid():list.length?`<div class="listing-grid">${list.map(productCard).join('')}</div>`:`<div class="empty-state"><h2>${tr('Aucun produit pour le moment')}</h2><a class="button button-dark" href="/">${tr('RETOUR À L’ACCUEIL')}</a></div>`}</main>`;
 };
 
 function categoryPage() {
   const category = KB_CATEGORY(document.body.dataset.category);
   const list = PRODUCTS.filter(product => product.active !== false && KB_CATEGORY(product.category).id === category.id);
-  return `<main class="section-wrap extra-page">${pageIntro('KHADIDJA BOUTIQUE',tr(category.label).toLocaleUpperCase(),tr('Découvrez notre sélection.'))}${categoryLinks()}<div class="listing-toolbar"><span>${list.length} ARTICLE${list.length>1?'S':''}</span><span>KHADIDJA BOUTIQUE</span></div>${list.length?`<div class="listing-grid">${list.map(productCard).join('')}</div>`:`<div class="empty-state"><h2>${tr('Aucun produit pour le moment')}</h2><p>${tr('Cette catégorie sera bientôt disponible.')}</p><a class="button button-dark" href="/robes-de-soiree/">${tr('VOIR LES ROBES')}</a></div>`}</main>`;
+  return `<main class="section-wrap extra-page">${pageIntro('KHADIDJA BOUTIQUE',tr(category.label).toLocaleUpperCase(),tr('Découvrez notre sélection.'))}${categoryLinks()}<div class="listing-toolbar"><span>${list.length} ARTICLE${list.length>1?'S':''}</span><span>KHADIDJA BOUTIQUE</span></div>${!window.KB_CATALOG_READY?loadingGrid():list.length?`<div class="listing-grid">${list.map(productCard).join('')}</div>`:`<div class="empty-state"><h2>${tr('Aucun produit pour le moment')}</h2><p>${tr('Cette catégorie sera bientôt disponible.')}</p><a class="button button-dark" href="/robes-de-soiree/">${tr('VOIR LES ROBES')}</a></div>`}</main>`;
 }
 
 const previousProductCard = productCard;

@@ -111,6 +111,7 @@ setupCheckout = function () {
     result.textContent = '';
     try {
       if (!window.KB) throw new Error('La connexion aux commandes est indisponible. Réessayez dans un instant.');
+      await KB.ready();
       const credential = KB.auth.currentUser || (await KB.auth.signInAnonymously()).user;
       const isDesk = desk.checked;
       const items = cartItems().map(item => {
