@@ -72,6 +72,9 @@ function saveCart(items) {
 }
 function cartCount() { return cartItems().reduce((sum,item)=>sum+item.quantity,0); }
 function cartTotal() { return cartItems().reduce((sum,item)=>sum+byId(item.id).price*item.quantity,0); }
+// Items being ordered: the whole cart, or one product from "Acheter maintenant".
+function checkoutItems() { return window.KB_BUY_NOW || cartItems(); }
+function checkoutTotal() { return checkoutItems().reduce((sum,item)=>sum+(byId(item.id)?.price||0)*item.quantity,0); }
 function updateCount() { document.querySelectorAll('[data-cart-count]').forEach(el=>el.textContent=cartCount()); }
 function shellHeader() {
   const home = document.body.dataset.page === 'home';

@@ -16,7 +16,9 @@ Les pages s'affichent sans attendre Firebase. Le catalogue (texte seulement) est
 
 ## Commandes et livraison
 
-Le paiement en dinars s'effectue à la livraison. Le formulaire crée la commande dans Firestore. Les communes proviennent de `communes-data.js` et apparaissent immédiatement ; les tarifs de livraison sont récupérés auprès de Yalidine via le relais Apps Script décrit dans `apps-script/README.md`. Les commandes peuvent être consultées et modifiées dans l'administration.
+Le paiement en dinars s'effectue à la livraison. Le formulaire crée la commande dans Firestore. Les communes proviennent de `communes-data.js` et apparaissent immédiatement ; les tarifs de livraison viennent de la grille de la boutique dans `shipping-data.js` (un prix domicile et un prix bureau par wilaya ; 0 = indisponible) et s'affichent dès le choix de la wilaya. Pour changer un prix, modifier ce fichier. Les commandes peuvent être consultées et modifiées dans l'administration.
+
+Sur chaque page produit, le bouton **Acheter maintenant** ouvre le même formulaire de commande sous les boutons, pour ce seul produit (taille et quantité choisies). Le panier n'est pas modifié. La commande porte `channel: 'acheter-maintenant'` (ou `'panier'` depuis la page Commande).
 
 Les devises EUR et USD utilisent les taux boutique 1 EUR = 280 DA et 1 USD = 250 DA. Le paiement international par Stripe reste indisponible jusqu'à la connexion du compte marchand et d'un serveur de paiement.
 

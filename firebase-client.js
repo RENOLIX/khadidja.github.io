@@ -219,6 +219,8 @@ async function kbProductGallery(productId) {
 // Re-draw the page with fresh data, keeping what the visitor already chose or typed.
 function kbRefreshPage() {
   if (typeof render !== 'function') return;
+  // Never redraw over an open "Acheter maintenant" form.
+  if (document.querySelector('#buy-now-panel:not([hidden])')) return;
   const form = document.querySelector('#checkout-form');
   if (form && [...form.elements].some(field => field.value && !['radio','checkbox','hidden','submit','button'].includes(field.type) && field.tagName !== 'BUTTON')) return;
   const size = document.querySelector('[data-size][aria-pressed="true"]')?.dataset.size;

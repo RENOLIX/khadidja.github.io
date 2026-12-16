@@ -201,3 +201,10 @@ Object.assign(TRANSLATIONS, {
   'Plus que':['Only','بقي'],
   'en stock':['in stock','في المخزون']
 });
+
+Object.assign(TRANSLATIONS, {
+  'ACHETER MAINTENANT':['BUY NOW','اشتري الآن'],
+  'Fermer':['Close','إغلاق'],
+  'Chargement…':['Loading…','جارٍ التحميل…'],
+  'Liste des communes indisponible. Réessayez.':['Commune list unavailable. Please try again.','قائمة البلديات غير متوفرة. حاولي مرة أخرى.']
+});

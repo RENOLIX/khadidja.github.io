@@ -47,3 +47,20 @@
 @media(hover:hover){.whatsapp-float:hover{transform:translateY(-2px);box-shadow:0 10px 26px #0004}}
 @media(max-width:680px){.whatsapp-float{right:14px;bottom:calc(78px + env(safe-area-inset-bottom));width:54px;height:54px}.whatsapp-float svg{width:30px;height:30px}}
 body.drawer-open .whatsapp-float{display:none}
+
+/* Acheter maintenant: the order form opens under the product buttons. */
+.buy-now{width:100%;justify-content:space-between;height:56px;margin-top:10px;background:#fff;color:var(--ink)}
+.buy-now:hover:not(:disabled){background:var(--ink);color:#fff}
+.buy-now:disabled{opacity:.5;cursor:not-allowed}
+.buy-now-panel{margin:22px 0 30px;padding:22px 20px 26px;border:1px solid var(--ink);background:#fff;scroll-margin-top:140px}
+.buy-now-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.buy-now-head h2{font-size:14px;letter-spacing:.12em;margin:0}
+.buy-now-close{width:40px;height:40px;border:1px solid var(--line);background:#fff;font-size:22px;line-height:1}
+.buy-now-panel .cart-layout{display:flex;flex-direction:column;gap:18px}
+.buy-now-panel .checkout-summary{order:-1;padding:18px;position:static;width:auto}
+.buy-now-panel .checkout-summary h2{margin-bottom:16px}
+.buy-now-panel .checkout-form{border-top:0;padding-top:0}
+.buy-now-panel .checkout-form .form-grid{grid-template-columns:1fr}
+.buy-now-panel .checkout-submit{width:100%;justify-content:space-between}
+@media (max-width:760px){.buy-now-panel{padding:18px 14px 22px;margin-left:-2px;margin-right:-2px}}
+.buy-now-panel .summary hr{margin:14px 0}
