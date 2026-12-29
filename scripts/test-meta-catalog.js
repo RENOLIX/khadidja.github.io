@@ -1,0 +1,22 @@
+const assert = require('node:assert/strict');
+const {feedRow, toCsv, isListed, COLUMNS} = require('./build-meta-catalog.js');
+
+const base = {id:'abc', name:'robe de soirée الدفع عند الاستلام', description:'Longue "sirène",\nnoire', details:'', color:'rosse', sizes:['46','48'], price:12900, category:'robes-de-soiree', stock:1};
+const row = feedRow(base, ['https://x/1.jpg','https://x/2.jpg','https://x/3.jpg']);
+assert.equal(row.id, 'abc', 'Same id as the pixel content_ids');
+assert.equal(row.title, 'Robe de soirée – Rose');
+assert.equal(row.price, '12900.00 DZD');
+assert.equal(row.availability, 'in stock');
+assert.equal(row.link, 'https://khadidja.shop/produit/?id=abc');
+assert.equal(row.additional_image_link, 'https://x/2.jpg,https://x/3.jpg');
+assert.equal(feedRow({...base, name:'ensemble'}, ['a']).google_product_category, 'Apparel & Accessories > Clothing > Outfit Sets');
+assert.equal(feedRow({...base, stock:0}, ['a']).availability, 'out of stock');
+assert.equal(feedRow({...base, stock:undefined}, ['a']).availability, 'in stock', 'Untracked stock stays for sale');
+assert.equal(feedRow({...base, description:''}, ['a']).description, 'Robe de soirée – Rose');
+assert.equal(feedRow({...base, description:'الدفع عند الاستلام', details:'Robe longue'}, ['a']).description, 'Robe longue · الدفع عند الاستلام');
+assert.ok(toCsv([row]).includes('"Longue ""sirène"", noire"'));
+assert.equal(toCsv([row]).split('\n')[0], COLUMNS.join(','));
+assert.equal(isListed({...base, archived:true}), false);
+assert.equal(isListed({...base, active:false}), false);
+assert.equal(isListed(base), true);
+console.log('Meta catalogue: OK');

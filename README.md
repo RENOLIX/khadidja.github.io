@@ -29,3 +29,9 @@ Le pixel `1385772229937734` est chargé uniquement après l'accord publicitaire 
 Événements : `PageView` une fois par page, `ViewContent` sur une fiche produit, `AddToCart` lors d'une augmentation effective du panier, `InitiateCheckout` sur le formulaire avec des articles, et `Purchase` sur `/merci/` seulement après une commande Firestore enregistrée. `Purchase` transmet le total en DZD, livraison incluse, les identifiants/quantités des articles et un `eventID` dérivé de la référence pour éviter les doublons. Aucun nom, numéro de téléphone ou adresse n'est envoyé par notre code. L'achat n'est pas retransmis lors d'un rechargement de la page de remerciement. Les paiements EUR/USD inactifs ne produisent pas de `Purchase`.
 
 Test local : `node scripts/test-meta-pixel.js`. Dans le Gestionnaire d'événements Meta, ouvrez « Tester les événements », acceptez les cookies publicitaires sur le site, puis parcourez une fiche produit, le panier et une commande réelle. Ne créez pas de fausse commande de production seulement pour tester le pixel.
+
+## Catalogue Meta (Facebook et Instagram)
+
+Le flux `https://khadidja.shop/meta/catalogue.csv` se branche dans Meta Commerce Manager (source de données → flux planifié). Il contient les produits en ligne (les produits archivés ou masqués en sont absents), avec prix en DZD, stock, tailles, couleur et photos JPEG dans `meta/photos/`. L'identifiant de chaque ligne est celui envoyé par le pixel.
+
+L'action GitHub `Catalogue Meta` (`.github/workflows/meta-catalog.yml`) régénère le flux toutes les 3 heures et ne publie que s'il a changé. Pour une mise à jour immédiate : onglet Actions → Catalogue Meta → Run workflow. En local : `npm install --no-save sharp && node scripts/build-meta-catalog.js`. Ne pas modifier le dossier `meta/` à la main.

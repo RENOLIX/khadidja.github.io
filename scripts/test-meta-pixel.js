@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('meta-pixel.js', 'utf8');
 const product = {id:'robe-test',price:23900,active:true};
 
-function scenario(page, {consent=false,search='',items=[]} = {}) {
+function scenario(page, {consent=false,search='',items=[],buyNow=null} = {}) {
   const handlers = new Map(), inserted = [], storage = new Map(), session = new Map();
   const window = {
     KBCookies:{hasConsent:category => category === 'marketing' && consent},
@@ -20,7 +20,7 @@ function scenario(page, {consent=false,search='',items=[]} = {}) {
   const localStorage = {getItem:key => storage.get(key) ?? null,setItem:(key,value) => storage.set(key,value)};
   const sessionStorage = {getItem:key => session.get(key) ?? null,setItem:(key,value) => session.set(key,value),removeItem:key => session.delete(key)};
   const context = vm.createContext({window,document,location:{search},URLSearchParams,localStorage,sessionStorage,
-    cartItems:() => items,byId:id => id === product.id ? product : null,console});
+    cartItems:() => items,checkoutItems:() => buyNow || items,byId:id => id === product.id ? product : null,console});
   vm.runInContext(source, context);
   return {
     window,inserted,storage,session,
@@ -53,6 +53,16 @@ const checkout = scenario('checkout', {consent:true,items:[{id:'robe-test',quant
 checkout.render();
 assert.equal(checkout.calls().filter(x => x[1] === 'InitiateCheckout').length, 1);
 assert.equal(checkout.calls().find(x => x[1] === 'InitiateCheckout')[2].value, 47800);
+
+const buyNow = scenario('product', {search:'?id=robe-test',consent:true,items:[{id:'robe-test',quantity:5,size:'46'}],buyNow:[{id:'robe-test',quantity:1,size:'46'}]});
+buyNow.window.dispatchEvent({type:'kb:buy-now'});
+buyNow.window.dispatchEvent({type:'kb:buy-now'});
+const started = buyNow.calls().filter(x => x[1] === 'InitiateCheckout');
+assert.equal(started.length, 1, 'Reopening the form does not repeat InitiateCheckout');
+assert.equal(started[0][2].value, 23900, 'Only the product being bought is counted');
+const buyNowDeclined = scenario('product', {search:'?id=robe-test',buyNow:[{id:'robe-test',quantity:1,size:'46'}]});
+buyNowDeclined.window.dispatchEvent({type:'kb:buy-now'});
+assert.equal(buyNowDeclined.inserted.length, 0, 'Buy now sends nothing without consent');
 
 const thanks = scenario('thanks', {consent:true,search:'?ref=order-123'});
 thanks.session.set('khadidja-meta-purchase-v1', JSON.stringify({ref:'order-123',items:[{productId:'robe-test',quantity:2,unitPrice:23900}],total:48450,currency:'DZD'}));

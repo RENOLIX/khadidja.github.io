@@ -230,6 +230,7 @@ setupProduct = function (product) {
       panel.querySelector('.buy-now-close').addEventListener('click', () => { close(); button.focus(); });
       setupCheckout();
       if (typeof translateDOM === 'function') translateDOM();
+      window.dispatchEvent(new CustomEvent('kb:buy-now'));
       // Prepare the order connection while the customer fills in the form.
       if (window.KB) KB.ready().catch(() => {});
     } else syncItems();

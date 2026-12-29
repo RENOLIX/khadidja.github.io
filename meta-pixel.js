@@ -44,7 +44,9 @@
 
   function basketData() {
     if (typeof cartItems !== 'function' || typeof byId !== 'function') return null;
-    const items = cartItems().map(item => ({item, product:byId(item.id)})).filter(x => x.product);
+    // The cart, or the single product of an open "Acheter maintenant" form.
+    const ordered = typeof checkoutItems === 'function' ? checkoutItems() : cartItems();
+    const items = ordered.map(item => ({item, product:byId(item.id)})).filter(x => x.product);
     if (!items.length) return null;
     return {
       content_ids:items.map(x => x.product.id),
@@ -106,6 +108,11 @@
     }
   });
   window.addEventListener('kb:render', stage);
+  window.addEventListener('kb:buy-now', () => {
+    const data = basketData();
+    if (!data || stageEvents.has('InitiateCheckout')) return;
+    if (track('InitiateCheckout', data)) stageEvents.add('InitiateCheckout');
+  });
   window.addEventListener('kb:added-to-cart', event => {
     const item = event.detail;
     if (!item || !Number.isInteger(item.quantity) || item.quantity < 1) return;
